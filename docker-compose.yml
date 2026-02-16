@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+
+  recommendation-service:
+    build: ./recommendation-service
+    ports:
+      - "8080:8080"
+    environment:
+      - API_PORT=8080
+      - USER_PROFILE_URL=http://user-profile-service:8081
+      - CONTENT_URL=http://content-service:8082
+      - TRENDING_URL=http://trending-service:8083
+    depends_on:
+      user-profile-service:
+        condition: service_healthy
+      content-service:
+        condition: service_healthy
+      trending-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      retries: 5
+
+  user-profile-service:
+    build: ./user-profile-service
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+
+  content-service:
+    build: ./content-service
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+
+  trending-service:
+    build: ./trending-service
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/health"]
