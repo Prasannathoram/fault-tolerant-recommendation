@@ -1,778 +1,326 @@
-\# 🎬 Fault-Tolerant Movie Recommendation System
+# Fault-Tolerant Movie Recommendation System
 
-
-
-\### Circuit Breaker Pattern • Microservices • Dockerized Architecture
-
-
+A microservices-based movie recommendation system implementing the Circuit Breaker design pattern to prevent cascading failures and ensure high availability in distributed systems.
 
 ---
 
+## Project Objective
 
+This project demonstrates how to build a resilient backend system that:
 
-\## 📌 Project Overview
-
-
-
-This project implements a \*\*fault-tolerant microservices-based movie recommendation system\*\* designed to prevent cascading failures in distributed environments.
-
-
-
-The system uses the \*\*Circuit Breaker design pattern\*\* to monitor dependent services and automatically trigger fallback responses when failures, timeouts, or high error rates occur.
-
-
-
-It demonstrates real-world resilience engineering practices used in modern cloud-native applications such as Netflix, Amazon, and Uber.
-
-
+- Handles dependency failures gracefully
+- Prevents cascading outages
+- Implements circuit breaker state transitions
+- Provides fallback responses
+- Recovers automatically after failures
+- Exposes observability metrics
+- Runs fully containerized using Docker
 
 ---
 
+## System Architecture
 
+The system consists of four microservices:
 
-\## 🎯 Objective
+1. recommendation-service → Main API & orchestrator  
+2. user-profile-service → Provides user preferences  
+3. content-service → Provides movie metadata  
+4. trending-service → Final fallback provider  
 
-
-
-To build a resilient recommendation platform that:
-
-
-
-\* Prevents cascading failures
-
-\* Handles slow or failing dependencies
-
-\* Provides graceful degradation
-
-\* Recovers automatically after failures
-
-\* Exposes observability metrics
-
-\* Runs fully containerized via Docker
-
-
+All services communicate via HTTP inside a Docker network.
 
 ---
 
+## Circuit Breaker States
 
+CLOSED  
+Normal operation. Requests pass to dependency.
 
-\## 🧱 System Architecture
+OPEN  
+Failures exceed threshold. Calls blocked (fail-fast).
 
-
-
-The system consists of \*\*four microservices\*\*:
-
-
-
-| Service                | Role                           |
-
-| ---------------------- | ------------------------------ |
-
-| recommendation-service | Main API \& orchestrator        |
-
-| user-profile-service   | Provides user preferences      |
-
-| content-service        | Provides movie metadata        |
-
-| trending-service       | Final fallback recommendations |
-
-
-
-Communication occurs via HTTP inside a Docker network.
-
-
-
----
-
-
-
-\## 🔌 Circuit Breaker Behavior
-
-
-
-Each dependency call is protected by a circuit breaker with the following states:
-
-
-
-| State     | Behavior                       |
-
-| --------- | ------------------------------ |
-
-| CLOSED    | Normal operation               |
-
-| OPEN      | Fail-fast, no downstream calls |
-
-| HALF-OPEN | Trial recovery requests        |
-
-
+HALF-OPEN  
+Trial requests allowed to test recovery.
 
 Configuration:
 
-
-
-\* Request timeout: \*\*2 seconds\*\*
-
-\* Failure threshold: \*\*50%\*\*
-
-\* Consecutive timeout threshold: \*\*5\*\*
-
-\* Reset timeout: \*\*30 seconds\*\*
-
-\* Trial requests: \*\*3\*\*
-
-
+- Request timeout: 2 seconds  
+- Failure rate threshold: 50%  
+- Consecutive timeouts: 5  
+- Reset timeout: 30 seconds  
+- Trial requests: 3  
 
 ---
 
+## Docker Setup
 
-
-\## 🐳 Containerization
-
-
-
-All services are containerized and orchestrated using \*\*Docker Compose\*\*.
-
-
-
-\### Services Defined
-
-
-
-\* recommendation-service (Port 8080)
-
-\* user-profile-service
-
-\* content-service
-
-\* trending-service
-
-
-
-Each service includes health checks and startup dependencies.
-
-
-
----
-
-
-
-\## 🌍 Environment Configuration
-
-
-
-`.env.example`
-
-
-
-```env
-
-API\_PORT=8080
-
-USER\_PROFILE\_URL=http://user-profile-service:8081
-
-CONTENT\_URL=http://content-service:8082
-
-TRENDING\_URL=http://trending-service:8083
-
-```
-
-
-
----
-
-
-
-\# 🚀 How to Run the Project
-
-
-
-\### 1️⃣ Clone Repository
-
-
-
-```bash
-
-git clone <your-repo-url>
-
-cd fault-tolerant-recommendation
-
-```
-
-
-
----
-
-
-
-\### 2️⃣ Start Services
-
-
-
-```bash
+Start all services:
 
 docker-compose up --build
 
-```
-
-
-
-Wait until all containers show \*\*healthy\*\*.
-
-
-
----
-
-
-
-\### 3️⃣ Verify Running Containers
-
-
-
-```bash
+Check running containers:
 
 docker ps
 
-```
+Stop services:
 
-
-
----
-
-
-
-\# 🧪 Endpoint Testing Guide
-
-
+docker-compose down
 
 ---
 
+## Environment Variables
 
+.env.example
 
-\## 1️⃣ Health Check
+API_PORT=8080  
+USER_PROFILE_URL=http://user-profile-service:8081  
+CONTENT_URL=http://content-service:8082  
+TRENDING_URL=http://trending-service:8083  
 
+---
 
+# API Endpoints
 
-\*\*Endpoint\*\*
+Health Check:
 
+GET /health  
+http://localhost:8080/health
 
+Recommendations:
 
-```
+GET /recommendations/{userId}  
+http://localhost:8080/recommendations/123
 
-GET /health
+Metrics:
 
-```
+GET /metrics/circuit-breakers  
+http://localhost:8080/metrics/circuit-breakers
 
+---
 
+# Simulation Endpoints
 
-\*\*Test\*\*
+Used to simulate dependency behavior.
 
+User Profile Service:
 
+POST /simulate/fail  
+POST /simulate/slow  
+POST /simulate/normal  
 
-```bash
+Content Service:
+
+POST /simulate/fail  
+POST /simulate/slow  
+POST /simulate/normal  
+
+---
+
+# Complete Testing Commands Guide
+
+Follow the commands below to test the entire system from start to end.
+
+Make sure containers are running before testing.
+
+---
+
+## 1. Health Check
 
 curl localhost:8080/health
 
-```
-
-
-
-\*\*Expected\*\*
-
-
-
-```
+Expected Output:
 
 OK
 
-```
+---
 
+## 2. Normal Recommendations
 
+curl localhost:8080/recommendations/123
+
+Expected:
+
+Personalized recommendations with no fallback.
 
 ---
 
+## 3. Simulate User Profile Failure
 
-
-\## 2️⃣ Normal Recommendations
-
-
-
-\*\*Endpoint\*\*
-
-
-
-```
-
-GET /recommendations/{userId}
-
-```
-
-
-
-\*\*Browser\*\*
-
-
-
-```
-
-http://localhost:8080/recommendations/123
-
-```
-
-
-
-\*\*Response\*\*
-
-
-
-```json
-
-{
-
-&nbsp; "userPreferences": {
-
-&nbsp;   "userId": "123",
-
-&nbsp;   "preferences": \["Action","Sci-Fi"]
-
-&nbsp; },
-
-&nbsp; "recommendations": \[
-
-&nbsp;   { "movieId": 101, "title": "Inception" },
-
-&nbsp;   { "movieId": 102, "title": "The Dark Knight" }
-
-&nbsp; ]
-
-}
-
-```
-
-
-
-✔ Combined response verified.
-
-
-
----
-
-
-
-\## 3️⃣ Simulation Endpoints
-
-
-
-Used to control dependency behavior.
-
-
-
-\### User Profile
-
-
-
-```bash
-
-POST /simulate/fail
-
-POST /simulate/slow
-
-POST /simulate/normal
-
-```
-
-
-
-Example:
-
-
-
-```bash
-
-docker exec -it fault-tolerant-recommendation-user-profile-service-1 \\
-
+docker exec -it fault-tolerant-recommendation-user-profile-service-1 \
 curl -X POST localhost:8081/simulate/fail
 
-```
+Test:
 
+curl localhost:8080/recommendations/123
 
+Expected:
 
----
-
-
-
-\### Content Service
-
-
-
-```bash
-
-docker exec -it fault-tolerant-recommendation-content-service-1 \\
-
-curl -X POST localhost:8082/simulate/slow
-
-```
-
-
+Default preferences fallback triggered.
 
 ---
 
+## 4. Restore User Profile Service
 
-
-\# 🔥 Circuit Breaker Testing
-
-
-
----
-
-
-
-\## 4️⃣ Graceful Degradation
-
-
-
-Scenario: User service fails.
-
-
-
-\*\*Result\*\*
-
-
-
-```json
-
-"preferences":\["Comedy","Family"],
-
-"fallback\_triggered\_for":"user-profile-service"
-
-```
-
-
+docker exec -it fault-tolerant-recommendation-user-profile-service-1 \
+curl -X POST localhost:8081/simulate/normal
 
 ---
 
+## 5. Simulate Slow Response (Timeout Test)
 
+docker exec -it fault-tolerant-recommendation-user-profile-service-1 \
+curl -X POST localhost:8081/simulate/slow
 
-\## 5️⃣ Timeout Breaker
+Send multiple requests:
 
+for i in {1..5}
+do
+  curl localhost:8080/recommendations/123
+done
 
-
-1\. Set service to slow (3s delay)
-
-2\. Send 5 requests
-
-3\. 6th request fails fast
-
-
-
-Breaker opens due to timeouts.
-
-
+The circuit breaker should OPEN after repeated timeouts.
 
 ---
 
-
-
-\## 6️⃣ Failure Rate Breaker
-
-
-
-1\. Set service to fail
-
-2\. Send repeated requests
-
-3\. Failure rate exceeds 50%
-
-4\. Circuit opens
-
-
-
----
-
-
-
-\## 7️⃣ Fail-Fast Behavior
-
-
-
-Measured via:
-
-
-
-```bash
+## 6. Verify Fail-Fast Behavior
 
 time curl localhost:8080/recommendations/123
 
-```
+Expected:
 
-
-
-Response returns instantly (<50ms).
-
-
+Fast response (<50ms) because breaker is OPEN.
 
 ---
 
+## 7. Failure Rate Breaker Test
 
+Simulate content service failure:
 
-\## 8️⃣ Dual Failure Final Fallback
+docker exec -it fault-tolerant-recommendation-content-service-1 \
+curl -X POST localhost:8082/simulate/fail
 
+Send multiple requests:
 
+for i in {1..10}
+do
+  curl -s localhost:8080/recommendations/123 > /dev/null
+done
 
-Scenario: Both dependencies fail.
-
-
-
-\*\*Response\*\*
-
-
-
-```json
-
-{
-
-&nbsp; "message": "Our recommendation service is temporarily degraded.",
-
-&nbsp; "trending": \[
-
-&nbsp;   { "movieId": 99, "title": "Trending Movie 1" }
-
-&nbsp; ],
-
-&nbsp; "fallback\_triggered\_for":
-
-&nbsp;   "user-profile-service, content-service"
-
-}
-
-```
-
-
+Breaker should OPEN after failure threshold exceeded.
 
 ---
 
+## 8. Dual Service Failure (Final Fallback)
 
+docker exec -it fault-tolerant-recommendation-user-profile-service-1 \
+curl -X POST localhost:8081/simulate/fail
 
-\## 9️⃣ HALF-OPEN Recovery
+docker exec -it fault-tolerant-recommendation-content-service-1 \
+curl -X POST localhost:8082/simulate/fail
 
+Test:
 
+curl localhost:8080/recommendations/123
 
-Steps:
+Expected:
 
-
-
-1\. Force breaker OPEN
-
-2\. Wait 30 seconds
-
-3\. Restore service
-
-4\. Send 3 trial requests
-
-5\. Breaker transitions to CLOSED
-
-
+Trending movies fallback response.
 
 ---
 
+## 9. Restore Both Services
 
+docker exec -it fault-tolerant-recommendation-user-profile-service-1 \
+curl -X POST localhost:8081/simulate/normal
 
-\# 📊 Metrics Endpoint
+docker exec -it fault-tolerant-recommendation-content-service-1 \
+curl -X POST localhost:8082/simulate/normal
 
+---
 
+## 10. HALF-OPEN Recovery Test
 
-\*\*Endpoint\*\*
+Wait 30 seconds after breaker OPEN.
 
+Send trial requests:
 
+curl localhost:8080/recommendations/123  
+curl localhost:8080/recommendations/123  
+curl localhost:8080/recommendations/123  
 
-```
+Breaker should transition to CLOSED.
 
-GET /metrics/circuit-breakers
+---
 
-```
+## 11. Metrics Endpoint
 
+curl localhost:8080/metrics/circuit-breakers
 
-
-\*\*Browser\*\*
-
-
-
-```
+Browser:
 
 http://localhost:8080/metrics/circuit-breakers
 
-```
+Shows breaker states:
 
-
-
-\*\*Sample Response\*\*
-
-
-
-```json
-
-{
-
-&nbsp; "userProfileCircuitBreaker": {
-
-&nbsp;   "state": "CLOSED"
-
-&nbsp; },
-
-&nbsp; "contentCircuitBreaker": {
-
-&nbsp;   "state": "OPEN"
-
-&nbsp; }
-
-}
-
-```
-
-
-
-Provides real-time breaker observability.
-
-
+CLOSED / OPEN / HALF_OPEN
 
 ---
 
+# Browser Testing Links
 
+Health:
 
-\# 🧩 Project Structure
+http://localhost:8080/health
 
+Recommendations:
 
+http://localhost:8080/recommendations/123
 
-```
+Metrics:
+
+http://localhost:8080/metrics/circuit-breakers
+
+---
+
+# Project Structure
 
 fault-tolerant-recommendation/
 
-│
+recommendation-service/  
+user-profile-service/  
+content-service/  
+trending-service/  
 
-├── recommendation-service/
-
-├── user-profile-service/
-
-├── content-service/
-
-├── trending-service/
-
-│
-
-├── docker-compose.yml
-
-├── .env.example
-
-└── README.md
-
-```
-
-
+docker-compose.yml  
+.env.example  
+README.md  
 
 ---
 
+# Tech Stack
 
-
-\# 🛠️ Tech Stack
-
-
-
-\* Node.js
-
-\* Express.js
-
-\* Opossum (Circuit Breaker)
-
-\* Docker
-
-\* Docker Compose
-
-\* REST APIs
-
-
+Node.js  
+Express.js  
+Opossum (Circuit Breaker Library)  
+Docker  
+Docker Compose  
 
 ---
 
+# Concepts Demonstrated
 
-
-\# 🧠 Key Concepts Demonstrated
-
-
-
-\* Microservices Architecture
-
-\* Circuit Breaker Pattern
-
-\* Timeout Handling
-
-\* Failure Rate Monitoring
-
-\* Fail-Fast Protection
-
-\* Graceful Degradation
-
-\* Final Fallback Strategies
-
-\* Observability \& Metrics
-
-\* Container Orchestration
-
-
+Microservices Architecture  
+Circuit Breaker Pattern  
+Timeout Handling  
+Failure Thresholds  
+Graceful Degradation  
+Fail-Fast Protection  
+Observability Metrics  
+Container Orchestration  
 
 ---
 
+# Author
 
-
-\# 📸 Testing Proof (Add Screenshots)
-
-
-
-Include:
-
-
-
-\* Normal recommendations
-
-\* User fallback
-
-\* Timeout test
-
-\* OPEN breaker metrics
-
-\* HALF-OPEN metrics
-
-\* CLOSED recovery
-
-\* Dual fallback trending
-
-
-
----
-
-
-
-\# 🏁 Conclusion
-
-
-
-This project demonstrates how distributed systems maintain availability despite partial failures using resilience patterns like circuit breakers and fallback strategies.
-
-
-
-It simulates real-world production fault tolerance used in cloud-native platforms.
-
-
-
----
-
-
-
-\*\*Author:\*\* Prasanna
-
-\*\*Domain:\*\* Backend Development • Cloud Computing • System Design
-
-
-
----
-
-
-
+Prasanna  
+Backend Development | Cloud Computing | System Design
